@@ -704,6 +704,8 @@ function periodLabel(){
   if(!S.months.size||isHist(S.year))return y;
   const ms=[...S.months].sort((a,b)=>a-b).map(m=>MON[m-1]);return ms.join(", ")+" "+(S.year==="all"?"(all years)":S.year);
 }
+function projChip(r,j){if(r==null)return j==null?'<span class="chip neu">No projection</span>':'<span class="muted">—</span>';
+  const c=r>=.98?"good":r>=.85?"warn":"bad";const ic=r>=.98?"▲":r>=.85?"●":"▼";return `<span class="chip ${c}">${ic} ${pct(r)} of projection</span>`}
 function achChip(r){if(r==null)return'<span class="chip neu">No plan yet</span>';
   const c=r>=.98?"good":r>=.85?"warn":"bad";const ic=r>=.98?"▲":r>=.85?"●":"▼";return `<span class="chip ${c}">${ic} ${pct(r)} of plan</span>`}
 
@@ -712,8 +714,8 @@ function renderOverview(ents,bs){
   const net=ents.reduce((s,e)=>s+(e.net_usd||0),0),rec=ents.reduce((s,e)=>s+(e.rec_usd||0),0);
   const pl=periodLabel();const hist=bs.every(b=>b.hist);
   $("#kpis").innerHTML=`
-   <div class="kpi hero"><span class="k">Recognized · ${esc(pl)}</span><span class="v num style="color:var(--ra)">${fmtUSD(t.a)}</span><span class="d">${hist?"Annual recognition from the sheet":achChip(t.ach)}</span></div>
-   <div class="kpi"><span class="k">Planned · ${esc(pl)}</span><span class="v num style="color:var(--rp)">${hist?"—":fmtUSD(t.p)}</span><span class="d">${hist?"No monthly plan for this year":`${fmtUSD(t.pToDate)} due to date`}</span></div>
+   <div class="kpi hero"><span class="k">Recognized · ${esc(pl)}</span><span class="v num" style="color:var(--ra)">${fmtUSD(t.a)}</span><span class="d">${hist?"Annual recognition from the sheet":achChip(t.ach)}</span></div>
+   <div class="kpi"><span class="k">Planned · ${esc(pl)}</span><span class="v num" style="color:var(--rp)">${hist?"—":fmtUSD(t.p)}</span><span class="d">${hist?"No monthly plan for this year":`${fmtUSD(t.pToDate)} due to date`}</span></div>
    <div class="kpi"><span class="k">Variance to date</span><span class="v num" style="color:${t.aToDate-t.pToDate>=0?"var(--good)":"var(--bad)"}">${hist?"—":(t.aToDate-t.pToDate>=0?"+":"")+fmtUSD(t.aToDate-t.pToDate)}</span><span class="d">Actual minus plan for closed + current months</span></div>
    <div class="kpi"><span class="k">Still to recognize</span><span class="v num">${hist?"—":fmtUSD(t.pFuture)}</span><span class="d">Planned in upcoming months of the selection</span></div>
    ${t.j!=null?`<div class="kpi"><span class="k">Projection · ${esc(t.jk.map(k=>MON[+k.slice(5)-1]+(S.year==="all"?" "+k.slice(2,4):"")).join(", "))}</span><span class="v num" style="color:var(--rj)">${fmtUSD(t.j)}</span><span class="d">vs ${fmtUSD(t.jP)} planned (${t.j-t.jP>=0?"+":""}${fmtUSD(t.j-t.jP)}) · ${fmtUSD(t.jA)} actual so far</span></div>`:""}`;
@@ -744,23 +746,23 @@ function renderOverview(ents,bs){
   draw("c-country",{type:"bar",data:{labels:cs.map(c=>c[0]),datasets:[bars("Actual",cs.map(c=>c[1]),css("--fg"),{maxBarThickness:22})]},options:baseOpts(true)});
 }
 
-function projRows(ents,bs){return ents.map(e=>{let p=0,a=0,j=null,pt=0,at=0;bs.forEach(b=>{const v=val(e,b);p+=v.p||0;a+=v.a;if(v.j!=null)j=(j||0)+v.j;if(!b.hist&&b.key<=CUR){pt+=v.p||0;at+=v.a}});
-  return {e,p,a,j,ach:pt?at/pt:null,pm:pmOf(e)}})}
+function projRows(ents,bs){return ents.map(e=>{let p=0,a=0,j=null,pt=0,at=0,jt=0,ajt=0;bs.forEach(b=>{const v=val(e,b);p+=v.p||0;a+=v.a;if(v.j!=null){j=(j||0)+v.j;if(b.key<=CUR){jt+=v.j;ajt+=v.a}}if(!b.hist&&b.key<=CUR){pt+=v.p||0;at+=v.a}});
+  return {e,p,a,j,ach:pt?at/pt:null,achJ:jt?ajt/jt:null,pm:pmOf(e)}})}
 function renderProjects(ents,bs){
   const q=S.q.toLowerCase();let R=projRows(ents,bs).filter(r=>!q||r.e.name.toLowerCase().includes(q)||r.pm.toLowerCase().includes(q));
-  const k=S.sort.k,d=S.sort.d;const key={name:r=>r.e.name.toLowerCase(),pm:r=>r.pm.toLowerCase()||"~",loc:r=>r.e.location,net:r=>r.e.net_usd??-1,rec:r=>r.e.rec_usd??-1,pct:r=>r.e.pct??-1,p:r=>r.p,j:r=>r.j??-1,a:r=>r.a,ach:r=>r.ach??-1}[k];
+  const k=S.sort.k,d=S.sort.d;const key={name:r=>r.e.name.toLowerCase(),pm:r=>r.pm.toLowerCase()||"~",loc:r=>r.e.location,net:r=>r.e.net_usd??-1,rec:r=>r.e.rec_usd??-1,pct:r=>r.e.pct??-1,p:r=>r.p,j:r=>r.j??-1,a:r=>r.a,ach:r=>r.ach??-1,achJ:r=>r.achJ??-1}[k];
   R.sort((x,y)=>{const a=key(x),b=key(y);return (a>b?1:a<b?-1:0)*d});
   $("#pcount").textContent=`${R.length} projects · period: ${periodLabel()}`;
   const th=(k,l,cls="")=>`<th class="sortable ${cls}" data-k="${k}">${l} ${S.sort.k===k?`<span class="arr">${S.sort.d>0?"↑":"↓"}</span>`:""}</th>`;
   const hist=bs.every(b=>b.hist);
   const tot=R.reduce((s,r)=>({net:s.net+(r.e.net_usd||0),rec:s.rec+(r.e.rec_usd||0),p:s.p+r.p,j:s.j+(r.j||0),a:s.a+r.a}),{net:0,rec:0,p:0,j:0,a:0});
   const hasJ=R.some(r=>r.j!=null);
-  $("#ptable").innerHTML=`<thead><tr>${th("name","Project")}${th("pm","Team")}<th>Status</th>${th("loc","Country")}${th("net","Contract value","r")}${th("rec","Recognized to date","r")}${th("pct","Recognition")}${th("p","Planned · period","r rp")}${hasJ?th("j","Projection · period","r rj"):""}${th("a","Actual · period","r ra")}${th("ach","vs plan")}</tr></thead>
+  $("#ptable").innerHTML=`<thead><tr>${th("name","Project")}${th("pm","Team")}<th>Status</th>${th("loc","Country")}${th("net","Contract value","r")}${th("rec","Recognized to date","r")}${th("pct","Recognition")}${th("p","Planned · period","r rp")}${hasJ?th("j","Projection · period","r rj"):""}${th("a","Actual · period","r ra")}${th("achJ","Actual vs projection")}</tr></thead>
   <tbody>${R.map(r=>`<tr class="click" data-key="${r.e.key}"><td class="pname">${nm(r.e.name)}</td><td>${teamCell(r.e.name)}</td><td>${statusSelect(r.e.name)}</td><td>${esc(r.e.location)}</td>
    <td class="r num">${r.e.net_cc!=null?`<div>${fmtUSD(r.e.net_usd,false)}</div><div class="muted" style="font-size:11.5px">${fmtCC(r.e.net_cc,r.e.currency)}</div>`:"—"}</td>
    <td class="r num">${fmtUSD(r.e.rec_usd,false)}</td>
    <td>${r.e.pct!=null?`<div class="prog"><div class="t"><i class="${r.e.pct>=1?"full":""}" style="width:${Math.min(100,r.e.pct*100)}%"></i></div><b class="num">${pct(r.e.pct)}</b></div>`:"—"}</td>
-   <td class="r num c-rp">${hist?"—":fmtUSD(r.p,false)}</td>${hasJ?`<td class="r num c-rj">${r.j!=null?fmtUSD(r.j,false):"—"}</td>`:""}<td class="r num c-ra">${fmtUSD(r.a,false)}</td><td>${r.p||r.a?achChip(r.ach):'<span class="muted">—</span>'}</td></tr>`).join("")}</tbody>
+   <td class="r num c-rp">${hist?"—":fmtUSD(r.p,false)}</td>${hasJ?`<td class="r num c-rj">${r.j!=null?fmtUSD(r.j,false):"—"}</td>`:""}<td class="r num c-ra">${fmtUSD(r.a,false)}</td><td>${projChip(r.achJ,r.j)}</td></tr>`).join("")}</tbody>
   <tfoot><tr><td>Total (${R.length})</td><td></td><td></td><td></td><td class="r num">${fmtUSD(tot.net,false)}</td><td class="r num">${fmtUSD(tot.rec,false)}</td><td class="num">${pct(tot.net?tot.rec/tot.net:null)}</td><td class="r num c-rp">${hist?"—":fmtUSD(tot.p,false)}</td>${hasJ?`<td class="r num c-rj">${fmtUSD(tot.j,false)}</td>`:""}<td class="r num c-ra">${fmtUSD(tot.a,false)}</td><td></td></tr></tfoot>`;
 }
 function renderSheet(ents){
@@ -1543,8 +1545,8 @@ function queueChange(ch){mergeQ(queue,ch);mergeQ(pendingLocal,ch);applyLocal(S.s
 function exportCSV(){
   const ents=filtered(),bs=buckets();const R=projRows(ents,bs);
   const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
-  const lines=[["Project","Team","Status","Country","Currency","Contract value (CC)","Contract value (USD)","Recognized (USD)","Recognition %",`Planned ${periodLabel()} (USD)`,`Actual ${periodLabel()} (USD)`].map(q).join(",")]
-    .concat(R.map(r=>[r.e.name,r.pm,statLabel(statusOf(r.e.name)),r.e.location,r.e.currency,r.e.net_cc,r.e.net_usd,r.e.rec_usd,r.e.pct!=null?Math.round(r.e.pct*100):"",Math.round(r.p),Math.round(r.a)].map(q).join(",")));
+  const lines=[["Project","Team","Status","Country","Currency","Contract value (CC)","Contract value (USD)","Recognized (USD)","Recognition %",`Planned ${periodLabel()} (USD)`,`Projection ${periodLabel()} (USD)`,`Actual ${periodLabel()} (USD)`,"Actual vs projection %"].map(q).join(",")]
+    .concat(R.map(r=>[r.e.name,r.pm,statLabel(statusOf(r.e.name)),r.e.location,r.e.currency,r.e.net_cc,r.e.net_usd,r.e.rec_usd,r.e.pct!=null?Math.round(r.e.pct*100):"",Math.round(r.p),r.j!=null?Math.round(r.j):"",Math.round(r.a),r.achJ!=null?Math.round(r.achJ*100):""].map(q).join(",")));
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+lines.join("\n")],{type:"text/csv"}));
   a.download=`PMO_Recognition_${periodLabel().replace(/[^A-Za-z0-9]+/g,"_")}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
 }
