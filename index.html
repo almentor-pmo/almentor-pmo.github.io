@@ -123,6 +123,18 @@ main{padding-block:20px 48px}
 .kpi.hero .k{color:#9AA9AC}.kpi.hero .d{color:#C9D3D5}
 .kpi.hero .v{position:relative;padding-top:10px}
 .kpi.hero .v::before{content:"";position:absolute;top:0;left:0;width:34px;height:4px;background:var(--red)}
+:root{--c-col:#12895A;--c-out:#D9930D;--c-pend:#9DB2B7;--c-wht:#7B3FBF}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--c-col:#3CCB8E;--c-out:#F2B84B;--c-pend:#4C6A71;--c-wht:#B48CF2}}
+:root[data-theme="dark"]{--c-col:#3CCB8E;--c-out:#F2B84B;--c-pend:#4C6A71;--c-wht:#B48CF2}
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;margin-top:16px}
+.co-bar{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--line);min-width:90px}.co-bar i{display:block;height:100%}
+.co-srow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-top:1px solid var(--line)}.co-srow:first-child{border-top:0}
+.co-srow .n{font-weight:700;display:flex;gap:8px;align-items:center}.co-srow .n i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.co-srow .co-bar{grid-column:1/-1}
+.stx{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:12px;white-space:nowrap}.stx i{width:8px;height:8px;border-radius:50%;display:inline-block}
+#co-ptable th,#co-itable th{white-space:normal;line-height:1.3;vertical-align:bottom}
+#co-itable td.notes{max-width:340px;white-space:normal;font-size:12px;color:var(--fg-2)}
+tr.co-sub td{background:var(--surface-2,rgba(127,127,127,.06));font-size:12.5px}
 .chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700}
 .chip.good{background:var(--good-bg);color:var(--good)}.chip.warn{background:var(--warn-bg);color:var(--warn)}.chip.bad{background:var(--bad-bg);color:var(--bad)}.chip.neu{background:var(--surface-2);color:var(--fg-2)}
 .strip{display:flex;gap:28px;flex-wrap:wrap;padding:14px 18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);align-items:center}
@@ -371,7 +383,7 @@ img.op-el{object-fit:contain;object-position:left center}
     <div class="who" id="who"></div>
   </div>
   <nav class="tabs" aria-label="Views"><div class="wrap" role="tablist">
-    <div class="mods" role="group" aria-label="Dashboard"><button type="button" data-mod="rec" aria-pressed="true">Recognition</button><button type="button" data-mod="cf" aria-pressed="false">Cash Flow</button><button type="button" data-mod="bd" aria-pressed="false">Budget</button><button type="button" data-mod="fd" aria-pressed="false">Findings<span class="badge" id="fdbadge" hidden></span></button><button type="button" data-mod="tm" aria-pressed="false">Team</button><button type="button" data-mod="rp" aria-pressed="false">Reports</button></div>
+    <div class="mods" role="group" aria-label="Dashboard"><button type="button" data-mod="rec" aria-pressed="true">Recognition</button><button type="button" data-mod="cf" aria-pressed="false">Cash Flow</button><button type="button" data-mod="bd" aria-pressed="false">Budget</button><button type="button" data-mod="co" aria-pressed="false">Collections</button><button type="button" data-mod="fd" aria-pressed="false">Findings<span class="badge" id="fdbadge" hidden></span></button><button type="button" data-mod="tm" aria-pressed="false">Team</button><button type="button" data-mod="rp" aria-pressed="false">Reports</button></div>
     <span class="tabsep" aria-hidden="true"></span>
     <button class="tab" role="tab" data-for="rec" data-v="overview" aria-selected="true">Overview</button>
     <button class="tab" role="tab" data-for="rec" data-v="projects" aria-selected="false">Projects</button>
@@ -382,6 +394,9 @@ img.op-el{object-fit:contain;object-position:left center}
     <button class="tab" role="tab" data-for="bd" data-v="budget" aria-selected="false" hidden>Overview</button>
     <button class="tab" role="tab" data-for="bd" data-v="budget-projects" aria-selected="false" hidden>Projects</button>
     <button class="tab" role="tab" data-for="bd" data-v="budget-lines" aria-selected="false" hidden>Budget Lines</button>
+    <button class="tab" role="tab" data-for="co" data-v="coll" aria-selected="false" hidden>Overview</button>
+    <button class="tab" role="tab" data-for="co" data-v="coll-projects" aria-selected="false" hidden>Projects</button>
+    <button class="tab" role="tab" data-for="co" data-v="coll-inst" aria-selected="false" hidden>Installments</button>
   </div></nav>
 </header>
 
@@ -511,6 +526,29 @@ img.op-el{object-fit:contain;object-position:left center}
     </div>
   </div>
 
+  <div class="view" id="v-coll" hidden>
+    <div class="kpis" id="co-kpis"></div>
+    <div class="card">
+      <div class="card-h"><div><h2>Where each contract stands</h2><div class="sub">Share of each project's contract value, USD amounts in the tooltip. Sorted by contract value.</div></div>
+      <div class="legend"><span><i style="background:var(--c-col)"></i>Collected</span><span><i style="background:var(--c-out)"></i>Invoiced, awaiting payment</span><span><i style="background:var(--c-pend)"></i>Not yet invoiced</span></div></div>
+      <div class="chart-box" id="co-chart-box"><canvas id="c-co-proj" role="img" aria-label="Collection status by project"></canvas></div>
+    </div>
+    <div class="grid-2">
+      <div class="card"><div class="card-h"><div><h2>Installments by status</h2><div class="sub">All payment milestones in the sheet, USD</div></div></div><div id="co-status"></div></div>
+      <div class="card"><div class="card-h"><div><h2>Outstanding invoices</h2><div class="sub">Invoiced but not yet collected, largest first</div></div></div><div class="tbl-wrap"><table id="co-out"></table></div></div>
+    </div>
+  </div>
+  <div class="view" id="v-coll-projects" hidden>
+    <div class="card-h" style="margin:0 0 12px"><div><h2 style="margin:0;font-size:18px">Collections by project</h2><div class="sub muted" id="co-pcount"></div></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="search" class="co-search" placeholder="Search projects" style="border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 10px"></div></div>
+    <div class="tbl-wrap"><table id="co-ptable"></table></div>
+  </div>
+  <div class="view" id="v-coll-inst" hidden>
+    <div class="card-h" style="margin:0 0 12px"><div><h2 style="margin:0;font-size:18px">Installments</h2><div class="sub muted" id="co-icount"></div></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div class="seg small" id="co-st"></div><input type="search" class="co-search" placeholder="Search projects or notes" style="border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 10px"></div></div>
+    <div class="tbl-wrap"><table id="co-itable"></table></div>
+  </div>
+  <div class="view" id="v-coempty" hidden><div class="card empty"><b>Collections data is on its way</b><span>It appears after the next refresh from Collection Performance_Nov-2026.xlsx.</span></div></div>
   <div class="view" id="v-cfempty" hidden><div class="card empty"><b>Cash flow data is on its way</b><span>It appears after the next hourly refresh from PMO_Cash Flow Master Sheet_2026.</span></div></div>
 
   <div class="view" id="v-cash" hidden>
@@ -585,6 +623,7 @@ const fmtDT=d=>d.toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-dig
 const MODS={rec:{label:"Recognition",sub:"Revenue Recognition",views:["overview","projects","sheet"]},
   cf:{label:"Cash Flow",sub:"Cash Flow",views:["cash","cash-projects","cash-sheet"]},
   bd:{label:"Budget",sub:"Budget & Cost Control",views:["budget","budget-projects","budget-lines"]},
+  co:{label:"Collections",sub:"Collection Performance",views:["coll","coll-projects","coll-inst"]},
   fd:{label:"Findings",sub:"Findings for review",views:["findings"]},
   tm:{label:"Team",sub:"Team & assignments",views:["team"]},
   rp:{label:"Reports",sub:"Project one-pagers",views:["reports"]}};
@@ -594,8 +633,8 @@ const S={snap:null,canWrite:false,token:"",status:null,
   mmode:"monthly",sort:{k:"net",d:-1},q:"",shShow:"both",shCur:"usd",
   cfmode:"monthly",csort:{k:"i",d:-1},cfCur:"orig",bsort:{k:"budget",d:-1},
   fd:{sev:"",area:"",pm:"",q:""},tq:"",tstatus:"",rp:{name:"",q:""},
-  Fs:{rec:newF(),cf:newF(),bd:newF(),fd:newF(),tm:newF(),rp:newF()},
-  mod:"rec",vw:{rec:"overview",cf:"cash",bd:"budget",fd:"findings",tm:"team",rp:"reports"},
+  Fs:{rec:newF(),cf:newF(),bd:newF(),co:newF(),fd:newF(),tm:newF(),rp:newF()},
+  mod:"rec",vw:{rec:"overview",cf:"cash",bd:"budget",co:"coll",fd:"findings",tm:"team",rp:"reports"},coq:"",cost:"",cosort:{k:"con",d:-1},coOpen:null,
   team:[],proj:{},server:{team:[],projects:{}}};
 Object.defineProperty(S,"f",{get(){return S.Fs[S.mod]}});
 Object.defineProperty(S,"view",{get(){return S.vw[S.mod]},set(v){S.vw[S.mod]=v}});
@@ -685,8 +724,8 @@ function render(){
   $$(".tab").forEach(t=>{t.hidden=t.dataset.for!==S.mod;t.setAttribute("aria-selected",!t.hidden&&t.dataset.v===S.view)});
   $(".tabsep").hidden=MODS[S.mod].views.length<2;
   $("#modsub").textContent="Special Projects · "+MODS[S.mod].sub;
-  const empty=S.mod==="cf"&&!CF?"cfempty":S.mod==="bd"&&!BD?"bdempty":"";
-  [...ALLV,"cfempty","bdempty"].forEach(v=>{const el=$("#v-"+v);if(el)el.hidden=empty?v!==empty:v!==S.view});
+  const empty=S.mod==="cf"&&!CF?"cfempty":S.mod==="bd"&&!BD?"bdempty":S.mod==="co"&&!CO?"coempty":"";
+  [...ALLV,"cfempty","bdempty","coempty"].forEach(v=>{const el=$("#v-"+v);if(el)el.hidden=empty?v!==empty:v!==S.view});
   $("#loading").hidden=true;
   try{FIND=buildFindings();const n=FIND.filter(x=>x.sev!=="info").length;$("#fdbadge").textContent=n;$("#fdbadge").hidden=!n}catch(e){console.error(e)}
   if(!empty){
@@ -694,6 +733,7 @@ function render(){
     else if(S.mod==="tm")renderTeam();
     else if(S.mod==="rp")renderReports();
     else if(S.mod==="cf"){const ents=cfFiltered(),ks=cfMonths();({cash:renderCash,"cash-projects":renderCashProjects,"cash-sheet":renderCashSheet})[S.view](ents,ks)}
+    else if(S.mod==="co"){({coll:renderColl,"coll-projects":renderCollProjects,"coll-inst":renderCollInst})[S.view]()}
     else if(S.mod==="bd"){const ents=bdFiltered(),ks=bdKeys();({budget:renderBudget,"budget-projects":renderBudgetProjects,"budget-lines":renderBudgetLines})[S.view](ents,ks)}
     else{const ents=filtered(),bs=buckets();({overview:renderOverview,projects:renderProjects,sheet:renderSheet})[S.view](ents,bs)}
   }
@@ -826,16 +866,78 @@ function renderSync(){
   if(S.busy)pill=`<span class="pill stale"><span class="dot"></span>${esc(S.busyMsg||"Working…")}</span>`;
   else if(st.ok===false)pill=`<span class="pill off" title="${esc(st.message||"")}"><span class="dot"></span>Last refresh failed ${relTime(checked)} · showing data from ${fmtDT(dataAt)}</span>`;
   else pill=`<span class="pill ${age<1.6?"live":age<6?"stale":"off"}"><span class="dot"></span>${age<1.6?"Live · ":""}Last refresh ${fmtDT(checked)} (${relTime(checked)})</span>`;
-  const sm=S.mod==="cf"?CF?.sourceModified:S.mod==="bd"?BD?.sourceModified:s.sourceModified;
+  const sm=S.mod==="cf"?CF?.sourceModified:S.mod==="bd"?BD?.sourceModified:S.mod==="co"?CO?.sourceModified:s.sourceModified;
   $("#sync").innerHTML=pill+(sm?` <span class="hide-sm">Excel edited ${fmtDT(new Date(sm))}</span>`:"");
   const b=$("#refresh");b.disabled=!!S.busy;b.classList.toggle("spin",!!S.busy);
 }
 function renderFoot(){const s=S.snap,st=S.status||{};
   if(["fd","tm","rp"].includes(S.mod)){$("#foot").innerHTML=`<span>Sources: Recognition, Cash Flow and Budget &amp; Cost Control sheets · refreshed every hour${st.ok===false?` · <b style="color:var(--bad)">Last refresh had a problem: ${esc(st.message)}</b>`:""}</span><span>Amounts in USD unless noted</span>`;return}
   if(S.mod==="bd"){$("#foot").innerHTML=`<span>Source: PMO_Budget &amp; Cost Control_2026.xlsx · one sheet per project · refreshes automatically every hour${st.ok===false?` · <b style="color:var(--bad)">Last refresh had a problem: ${esc(st.message)}</b>`:""}</span><span>${BD?BP.length+" project sheets · EGP → USD at each sheet's rate":""}</span>`;return}
+  if(S.mod==="co"){const cs=st.collections||{};$("#foot").innerHTML=`<span>Source: Collection Performance_Nov-2026.xlsx → “For Business Review” · refreshes automatically every hour${cs.ok===false?` · <b style="color:var(--bad)">Last refresh failed: ${esc(cs.message)}</b>`:""}</span><span>${CO&&CO.checks?.length?`<b style="color:var(--bad)">${CO.checks.length} total(s) don’t match the sheet</b>`:CO?"Totals match the sheet’s “Collection Performance” row":""}</span>`;return}
   if(S.mod==="cf"){$("#foot").innerHTML=`<span>Source: PMO_Cash Flow Master Sheet_2026.xlsx → “CashFlow Master” · refreshes automatically every hour${st.ok===false?` · <b style="color:var(--bad)">Last refresh failed: ${esc(st.message)}</b>`:""}</span><span>${CF?"EGP → USD: "+Object.entries(CF.rates||{}).map(([y,r])=>y+" @ "+r).join(", "):""}</span>`;return}
   $("#foot").innerHTML=`<span>Source: PMO_Recognition_Sheet_2026.xlsx → “For Business Review” · refreshes automatically every hour${st.ok===false?` · <b style="color:var(--bad)">Last refresh failed: ${esc(st.message)}</b>`:""}</span><span>Sheet grand total ${fmtUSD(s.grandTotal?.rec_usd,false)} recognized of ${fmtUSD(s.grandTotal?.net_usd,false)}</span>`}
 
+
+
+/* ---------- collections ---------- */
+let CO=null;
+const CST={collected:{l:"Collected",c:"var(--c-col)"},invoiced:{l:"Invoiced · awaiting payment",c:"var(--c-out)"},remaining:{l:"Not yet invoiced",c:"var(--c-pend)"},withholding:{l:"Withholding tax",c:"var(--c-wht)"},other:{l:"Other",c:"var(--fg-3)"},unknown:{l:"No status",c:"var(--fg-3)"}};
+const stx=k=>{const v=CST[k]||CST.other;return `<span class="stx"><i style="background:${v.c}"></i>${v.l}</span>`};
+const coMatch=(txt)=>{const q=(S.coq||"").trim().toLowerCase();return !q||txt.toLowerCase().includes(q)};
+function coTot(R){return R.reduce((s,p)=>({con:s.con+p.conUSD,inv:s.inv+p.invUSD,col:s.col+p.colUSD,out:s.out+p.outUSD,pend:s.pend+p.pendUSD}),{con:0,inv:0,col:0,out:0,pend:0})}
+const coKey=n=>n.toLowerCase().replace(/[^a-z0-9؀-ۿ]+/g,"");
+const CO_ALIAS={giz1epp4:"gizepp",giz2ecg:"gizegc"};
+const coTerms=t=>{if(!t)return "—";if(!/%$/.test(t))return esc(t);const v=parseFloat(t);return (Math.round(v*10)/10).toLocaleString("en-US")+"%"};
+function coInst(name){let k=coKey(name);k=CO_ALIAS[k]||k;return CO.installments.filter(i=>coKey(i.project)===k)}
+function coBar(p){const c=p.conUSD||1,w=v=>Math.max(0,Math.min(100,v/c*100));const a=w(p.colUSD),b=Math.min(100-a,w(p.outUSD)),d=Math.min(100-a-b,w(p.pendUSD));
+  return `<div class="co-bar" title="Collected ${fmtUSD(p.colUSD,false)} · awaiting ${fmtUSD(p.outUSD,false)} · not invoiced ${fmtUSD(p.pendUSD,false)}"><i style="width:${a}%;background:var(--c-col)"></i><i style="width:${b}%;background:var(--c-out)"></i><i style="width:${d}%;background:var(--c-pend)"></i></div>`}
+function renderColl(){
+  const P=CO.projects,T=coTot(P),perf=T.inv?T.col/T.inv:null,nOut=P.filter(p=>p.outUSD>0.5).length;
+  $("#co-kpis").innerHTML=`<div class="kpi hero"><span class="k">Collected to date</span><span class="v num">${fmtUSD(T.col)}</span><span class="d">${pct(perf)} of invoiced amounts collected</span></div>
+   <div class="kpi"><span class="k">Contract value</span><span class="v num">${fmtUSD(T.con)}</span><span class="d">${P.length} projects in the sheet</span></div>
+   <div class="kpi"><span class="k">Invoiced</span><span class="v num">${fmtUSD(T.inv)}</span><span class="d">${pct(T.con?T.inv/T.con:null)} of contract value</span></div>
+   <div class="kpi"><span class="k">Awaiting payment</span><span class="v num" style="color:var(--c-out)">${fmtUSD(T.out)}</span><span class="d">Invoiced, not yet collected · ${nOut} projects</span></div>
+   <div class="kpi"><span class="k">Not yet invoiced</span><span class="v num">${fmtUSD(T.pend)}</span><span class="d">Still to be invoiced</span></div>`;
+  const R=[...P].filter(p=>p.conUSD>0).sort((a,b)=>b.conUSD-a.conUSD);
+  $("#co-chart-box").style.height=Math.max(260,R.length*26+40)+"px";
+  const sh=(p,v)=>p.conUSD?Math.max(0,v)/p.conUSD*100:0;
+  const o=baseOpts(true);o.scales.x.stacked=o.scales.y.stacked=true;o.scales.x.max=100;o.scales.x.ticks={...(o.scales.x.ticks||{}),callback:v=>v+"%"};
+  o.plugins.tooltip.callbacks.label=c=>{const p=R[c.dataIndex];const v=[p.colUSD,p.outUSD,p.pendUSD][c.datasetIndex];return ` ${c.dataset.label}: ${fmtUSD(v,false)} (${Math.round(c.parsed.x)}%)`};
+  o.plugins.tooltip.callbacks.footer=it=>"Contract value "+fmtUSD(R[it[0].dataIndex].conUSD,false);
+  const ex={maxBarThickness:16,borderRadius:0,borderSkipped:false};
+  draw("c-co-proj",{type:"bar",data:{labels:R.map(p=>p.name),datasets:[bars("Collected",R.map(p=>sh(p,p.colUSD)),css("--c-col"),ex),bars("Invoiced, awaiting payment",R.map(p=>sh(p,p.outUSD)),css("--c-out"),ex),bars("Not yet invoiced",R.map(p=>sh(p,p.pendUSD)),css("--c-pend"),ex)]},options:o});
+  const g={};CO.installments.forEach(i=>{g[i.status]??={n:0,usd:0};g[i.status].n++;g[i.status].usd+=i.usd});
+  const tot=Object.values(g).reduce((s,x)=>s+x.usd,0)||1;
+  $("#co-status").innerHTML=["collected","invoiced","remaining","withholding","other","unknown"].filter(k=>g[k]).map(k=>`<div class="co-srow"><span class="n"><i style="background:${CST[k].c}"></i>${CST[k].l}<span class="muted" style="font-weight:500">· ${g[k].n} installment${g[k].n>1?"s":""}</span></span><b class="num">${fmtUSD(g[k].usd,false)}</b>
+    <div class="co-bar"><i style="width:${g[k].usd/tot*100}%;background:${CST[k].c}"></i></div></div>`).join("");
+  const O=P.filter(p=>p.outUSD>0.5).sort((a,b)=>b.outUSD-a.outUSD);
+  $("#co-out").innerHTML=`<thead><tr><th>Project</th><th class="r">Awaiting payment</th><th class="r">Collected ÷ invoiced</th></tr></thead><tbody>${O.map(p=>`<tr class="click" data-cogo="${esc(p.name)}"><td class="pname">${nm(p.name)}</td><td class="r num" style="color:var(--c-out);font-weight:700">${fmtUSD(p.outUSD,false)}</td><td class="r num">${pct(p.perf)}</td></tr>`).join("")||'<tr><td colspan="3" class="muted">Nothing outstanding</td></tr>'}</tbody>`;
+}
+function renderCollProjects(){
+  $$(".co-search").forEach(i=>{if(document.activeElement!==i)i.value=S.coq||""});
+  let R=CO.projects.filter(p=>coMatch(p.name+" "+(p.comment||"")));
+  const k=S.cosort.k,d=S.cosort.d,key={name:p=>p.name.toLowerCase(),con:p=>p.conUSD,inv:p=>p.invUSD,col:p=>p.colUSD,perf:p=>p.perf??-1,out:p=>p.outUSD,pend:p=>p.pendUSD}[k];
+  R.sort((x,y)=>{const a=key(x),b=key(y);return (a>b?1:a<b?-1:0)*d});
+  const th=(k,l,c="")=>`<th class="sortable ${c}" data-cok="${k}">${l} ${S.cosort.k===k?`<span class="arr">${S.cosort.d>0?"↑":"↓"}</span>`:""}</th>`;
+  const T=coTot(R);$("#co-pcount").textContent=`${R.length} projects · click a project to see its installments`;
+  const sub=p=>{const I=coInst(p.name);return `<tr class="co-sub"><td colspan="9"><div class="tbl-wrap" style="margin:4px 0"><table><thead><tr><th>Payment terms</th><th class="r">Amount (${esc(p.currency)})</th><th class="r">Amount USD</th><th>Status</th><th>Expected invoicing</th><th>Expected collection</th><th>Notes</th></tr></thead><tbody>${I.map(i=>`<tr><td>${coTerms(i.terms)}</td><td class="r num">${fmtN(i.cc)}</td><td class="r num">${fmtUSD(i.usd,false)}</td><td>${stx(i.status)}</td><td>${esc(i.invDate||"—")}</td><td>${esc(i.collDate||"—")}</td><td style="white-space:normal">${nm(i.notes||"")}</td></tr>`).join("")||'<tr><td colspan="7" class="muted">No installments listed for this project in the sheet</td></tr>'}</tbody></table></div></td></tr>`};
+  $("#co-ptable").innerHTML=`<thead><tr>${th("name","Project")}<th>Currency</th>${th("con","Contract value","r")}${th("inv","Invoiced","r")}${th("col","Collected","r")}<th>Status of contract</th>${th("perf","Collected ÷ invoiced","r")}${th("out","Awaiting payment","r")}${th("pend","Not yet invoiced","r")}</tr></thead>
+  <tbody>${R.map(p=>`<tr class="click" data-co="${esc(p.name)}"><td class="pname">${S.coOpen===p.name?"▾":"▸"} ${nm(p.name)}${p.comment?`<div class="muted" style="font-size:11px;font-weight:500">${esc(p.comment)}</div>`:""}</td><td class="muted">${esc(p.currency)}</td>
+    <td class="r num">${fmtUSD(p.conUSD,false)}</td><td class="r num">${fmtUSD(p.invUSD,false)}</td><td class="r num" style="color:var(--c-col);font-weight:700">${fmtUSD(p.colUSD,false)}</td><td>${coBar(p)}</td>
+    <td class="r num">${pct(p.perf)}</td><td class="r num" style="color:${p.outUSD>0.5?"var(--c-out)":"inherit"};font-weight:${p.outUSD>0.5?700:400}">${p.outUSD>0.5?fmtUSD(p.outUSD,false):"–"}</td><td class="r num">${p.pendUSD>0.5?fmtUSD(p.pendUSD,false):"–"}</td></tr>${S.coOpen===p.name?sub(p):""}`).join("")}</tbody>
+  <tfoot><tr><td>Total (${R.length})</td><td></td><td class="r num">${fmtUSD(T.con,false)}</td><td class="r num">${fmtUSD(T.inv,false)}</td><td class="r num">${fmtUSD(T.col,false)}</td><td>${coBar({conUSD:T.con,colUSD:T.col,outUSD:T.out,pendUSD:T.pend})}</td><td class="r num">${pct(T.inv?T.col/T.inv:null)}</td><td class="r num">${fmtUSD(T.out,false)}</td><td class="r num">${fmtUSD(T.pend,false)}</td></tr></tfoot>`;
+}
+function renderCollInst(){
+  $$(".co-search").forEach(i=>{if(document.activeElement!==i)i.value=S.coq||""});
+  const all=CO.installments.filter(i=>coMatch(i.project+" "+(i.notes||"")));
+  const cnt={};all.forEach(i=>cnt[i.status]=(cnt[i.status]||0)+1);
+  $("#co-st").innerHTML=[["","All",all.length],...["collected","invoiced","remaining","withholding"].filter(k=>cnt[k]).map(k=>[k,{collected:"Collected",invoiced:"Awaiting payment",remaining:"Not invoiced",withholding:"Withholding tax"}[k],cnt[k]])].map(([k,l,n])=>`<button data-st="${k}" aria-pressed="${S.cost===k}">${l} <span class="muted">${n}</span></button>`).join("");
+  const I=all.filter(i=>!S.cost||i.status===S.cost);const tot=I.reduce((s,i)=>s+i.usd,0);
+  $("#co-icount").textContent=`${I.length} installments · ${fmtUSD(tot,false)}`;
+  $("#co-itable").innerHTML=`<thead><tr><th>Project</th><th>Payment terms</th><th class="r">Amount (contract currency)</th><th class="r">Amount USD</th><th>Status</th><th>Expected invoicing</th><th>Expected collection</th><th>Notes</th></tr></thead>
+  <tbody>${I.map(i=>`<tr><td class="pname">${nm(i.project)}</td><td>${coTerms(i.terms)}</td><td class="r num">${esc(i.currency)} ${fmtN(i.cc)}</td><td class="r num">${fmtUSD(i.usd,false)}</td><td>${stx(i.status)}</td><td>${esc(i.invDate||"—")}</td><td>${esc(i.collDate||"—")}</td><td class="notes">${nm(i.notes||"")}</td></tr>`).join("")||'<tr><td colspan="8" class="muted">No installments match</td></tr>'}</tbody>
+  <tfoot><tr><td>Total (${I.length})</td><td></td><td></td><td class="r num">${fmtUSD(tot,false)}</td><td colspan="4"></td></tr></tfoot>`;
+}
 
 /* ---------- drawer ---------- */
 function openDrawer(key){
@@ -875,6 +977,10 @@ document.addEventListener("click",ev=>{
   if(t.closest("#rp-next")){rpStep(1);return}
   if(t.closest("#rp-one")){const b=$("#rp-one");b.disabled=true;b.textContent="Preparing…";buildPptx([S.rp.name],`almentor_${fileSafe(S.rp.name)}_one-pager.pptx`).catch(e=>toast("Couldn't create the PowerPoint: "+e.message)).finally(()=>{b.disabled=false;b.textContent="Download this slide (.pptx)"});return}
   if(t.closest("#rp-all")){const L=rpList();const b=$("#rp-all");b.disabled=true;b.textContent=`Preparing ${L.length} slides…`;buildPptx(L.map(p=>p.name),`almentor_PMO_project_one-pagers_${new Date().toISOString().slice(0,10)}.pptx`).catch(e=>toast("Couldn't create the PowerPoint: "+e.message)).finally(()=>{b.disabled=false;b.textContent=`Download all ${L.length} (.pptx)`});return}
+  const cok=t.closest("th[data-cok]");if(cok){const k=cok.dataset.cok;S.cosort=S.cosort.k===k?{k,d:-S.cosort.d}:{k,d:k==="name"?1:-1};render();return}
+  const cst=t.closest("#co-st [data-st]");if(cst){S.cost=cst.dataset.st;render();return}
+  const cor=t.closest("tr[data-co]");if(cor){S.coOpen=S.coOpen===cor.dataset.co?null:cor.dataset.co;render();return}
+  const cgo=t.closest("[data-cogo]");if(cgo){S.view="coll-projects";S.coq=cgo.dataset.cogo;S.coOpen=cgo.dataset.cogo;saveNav();render();window.scrollTo({top:0});return}
   const bk=t.closest("th[data-bk]");if(bk){const k=bk.dataset.bk;S.bsort=S.bsort.k===k?{k,d:-S.bsort.d}:{k,d:["name","pm"].includes(k)?1:-1};render();return}
   const br=t.closest("tr[data-bd]");if(br&&!t.closest("select,[data-noclick]")){openBDDrawer(br.dataset.bd);return}
   const tab=t.closest(".tab");if(tab){S.view=tab.dataset.v;saveNav();render();window.scrollTo({top:0});return}
@@ -916,6 +1022,7 @@ document.addEventListener("input",ev=>{
   if(t.id&&t.id.startsWith("mss-")){OPEN.q=t.value;OPEN.focus=true;renderSlicers();return}
   if(t.id==="psearch"){S.q=t.value;renderProjects(filtered(),buckets())}
   if(t.id==="fd-q"){S.fd.q=t.value;renderFindings();return}
+  if(t.classList.contains("co-search")){S.coq=t.value;if(S.view==="coll-projects")renderCollProjects();else renderCollInst();return}
   if(t.id==="cfsearch"){S.q=t.value;renderCashProjects(cfFiltered(),cfMonths())}
   if(t.id==="bdsearch"){S.q=t.value;renderBudgetProjects(bdFiltered(),bdKeys())}
   if(t.id==="tm-q"){S.tq=t.value;renderTeam()}
@@ -1496,6 +1603,7 @@ async function loadBundle(fresh){
   if(b.repo)REPO=b.repo;
   E=buildEntities(S.snap);HISTY=new Set();S.snap.projects.forEach(p=>Object.keys(p.history||{}).forEach(y=>HISTY.add(y)));
   CF=b.cashflow||null;CE=CF?buildCF(CF):[];
+  CO=b.collections||null;
   BD=b.budget||null;BP=BD?BD.projects.map(p=>({...p,key:hash("b:"+p.sheet)})):[];
   buildRegistry();FIND=[];
   render();

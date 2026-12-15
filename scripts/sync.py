@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sheetparse import parse_grid, check, SHEET  # noqa: E402
 import cashflowparse  # noqa: E402
 import budgetparse  # noqa: E402
+import collectparse  # noqa: E402
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
@@ -65,7 +66,7 @@ def save_enc(path, obj, k):
 
 # ---------- download + xlsx -> grid ----------
 def download(url=None, enc_name="sheet.enc"):
-    test_file = os.environ.get({"cashflow_sheet.enc": "CF_FILE", "budget_sheet.enc": "BUDGET_FILE"}.get(enc_name, "SHEET_FILE"))
+    test_file = os.environ.get({"cashflow_sheet.enc": "CF_FILE", "budget_sheet.enc": "BUDGET_FILE", "collect_sheet.enc": "COLL_FILE"}.get(enc_name, "SHEET_FILE"))
     if test_file:  # local testing
         return open(test_file, "rb").read(), None
     import requests
@@ -332,6 +333,33 @@ def main():
         status["ok"] = False
         status["message"] = (status["message"] + " · " if status["message"] else "") + bd_status["message"]
 
+    # ---- collection performance workbook ----
+    co_path = os.path.join(DATA, "collect.enc")
+    co_old = load_enc(co_path, k, None)
+    co = co_old
+    co_status = {"ok": True, "message": ""}
+    if not os.environ.get("BOOTSTRAP") and os.path.exists(os.path.join(DATA, "collect_sheet.enc")):
+        try:
+            body, hdr = download(enc_name="collect_sheet.enc")
+            rows, modified = grid_from_xlsx(body, collectparse.SHEET)
+            new = collectparse.parse_grid(rows)
+            if not new["projects"] or not new["installments"]:
+                raise RuntimeError("Collections tab was read but no projects or installments were found. Has the layout changed?")
+            new["checks"] = collectparse.check(new)
+            new["sourceModified"] = modified or hdr
+            if co_old is None or strip_volatile(co_old) != strip_volatile(new):
+                co = new
+                save_enc(co_path, co, k)
+        except Exception as e:
+            traceback.print_exc()
+            co_status = {"ok": False, "message": "Collections: " + str(e)[:300]}
+    if co is not None and co_status["ok"] and co is not co_old:
+        co["parsedAt"] = status["checkedAt"]
+    status["collections"] = co_status
+    if not co_status["ok"]:
+        status["ok"] = False
+        status["message"] = (status["message"] + " · " if status["message"] else "") + co_status["message"]
+
     migrated = "team" not in state
     state = migrate_state(state)
     if migrated:
@@ -343,7 +371,7 @@ def main():
     snap = dict(snap)
     if status["ok"] and not os.environ.get("BOOTSTRAP"):
         snap["parsedAt"] = status["checkedAt"]
-    bundle = {"snapshot": snap, "cashflow": cf, "budget": bd, "state": state, "status": status,
+    bundle = {"snapshot": snap, "cashflow": cf, "budget": bd, "collections": co, "state": state, "status": status,
               "repo": os.environ.get("GITHUB_REPOSITORY", ""),
               "token": os.environ.get("DISPATCH_TOKEN", "").strip()
                        or load_enc(os.path.join(DATA, "token.enc"), k, {}).get("token", "")}
