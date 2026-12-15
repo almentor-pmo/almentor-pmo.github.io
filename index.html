@@ -371,7 +371,6 @@ img.op-el{object-fit:contain;object-position:left center}
     <span class="tabsep" aria-hidden="true"></span>
     <button class="tab" role="tab" data-for="rec" data-v="overview" aria-selected="true">Overview</button>
     <button class="tab" role="tab" data-for="rec" data-v="projects" aria-selected="false">Projects</button>
-    <button class="tab" role="tab" data-for="rec" data-v="sheet" aria-selected="false">Recognition Sheet</button>
     <button class="tab" role="tab" data-for="cf" data-v="cash" aria-selected="false" hidden>Overview</button>
     <button class="tab" role="tab" data-for="cf" data-v="cash-projects" aria-selected="false" hidden>Projects</button>
     <button class="tab" role="tab" data-for="cf" data-v="cash-sheet" aria-selected="false" hidden>Cash Flow Sheet</button>
@@ -578,7 +577,7 @@ const relTime=d=>{const m=Math.round((Date.now()-d)/60000);if(m<1)return"just no
 const fmtDT=d=>d.toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
 
 /* ---------- state ---------- */
-const MODS={rec:{label:"Recognition",sub:"Revenue Recognition",views:["overview","projects","sheet"]},
+const MODS={rec:{label:"Recognition",sub:"Revenue Recognition",views:["overview","projects"]},
   cf:{label:"Cash Flow",sub:"Cash Flow",views:["cash","cash-projects","cash-sheet"]},
   bd:{label:"Budget",sub:"Budget & Cost Control",views:["budget","budget-projects","budget-lines"]},
   fd:{label:"Findings",sub:"Findings for review",views:["findings"]},
