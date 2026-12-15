@@ -14,7 +14,7 @@
   --ink:#0A0B0C; --red:#FF0000; --red-soft:#FFE5E5;
   --bg:#F4F6F6; --surface:#FFFFFF; --surface-2:#EEF1F1; --line:#DDE3E4;
   --fg:#0E1314; --fg-2:#46575B; --fg-3:#7B8B8F;
-  --planned:#9DB2B7; --proj:#D9930D; --actual:#FF0000; --grid:#E6EBEC; --cin:#0F5C6B;
+  --planned:#9DB2B7; --proj:#D9930D; --actual:#FF0000; --rp:#E8730C; --rj:#7B3FBF; --ra:#12895A; --grid:#E6EBEC; --cin:#0F5C6B;
   --good:#11865B; --good-bg:#E3F4EC; --warn:#B26A00; --warn-bg:#FFF2DC; --bad:#C81E1E; --bad-bg:#FDE7E7;
   --mast:#0A0B0C; --mast-fg:#FFFFFF; --mast-2:#9AA9AC;
   --shadow:0 1px 2px rgba(10,20,22,.06),0 4px 16px rgba(10,20,22,.05);
@@ -24,13 +24,13 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#060E10; --surface:#0D181B; --surface-2:#132226; --line:#1F3237;
   --fg:#ECF1F2; --fg-2:#A7B7BA; --fg-3:#6E8286; --red-soft:#3A1012;
-  --planned:#4C6A71; --proj:#F2B84B; --actual:#FF2D2D; --grid:#17272B; --cin:#4FB3C4;
+  --planned:#4C6A71; --proj:#F2B84B; --actual:#FF2D2D; --rp:#FF9A3D; --rj:#B48CF2; --ra:#3CCB8E; --grid:#17272B; --cin:#4FB3C4;
   --good:#3CCB8E; --good-bg:#0F2E22; --warn:#F2B04A; --warn-bg:#33240B; --bad:#FF6B6B; --bad-bg:#3A1416;
   --mast:#000000; --shadow:0 1px 2px rgba(0,0,0,.4); color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#060E10; --surface:#0D181B; --surface-2:#132226; --line:#1F3237;
   --fg:#ECF1F2; --fg-2:#A7B7BA; --fg-3:#6E8286; --red-soft:#3A1012;
-  --planned:#4C6A71; --proj:#F2B84B; --actual:#FF2D2D; --grid:#17272B; --cin:#4FB3C4;
+  --planned:#4C6A71; --proj:#F2B84B; --actual:#FF2D2D; --rp:#FF9A3D; --rj:#B48CF2; --ra:#3CCB8E; --grid:#17272B; --cin:#4FB3C4;
   --good:#3CCB8E; --good-bg:#0F2E22; --warn:#F2B04A; --warn-bg:#33240B; --bad:#FF6B6B; --bad-bg:#3A1416;
   --mast:#000000; --shadow:0 1px 2px rgba(0,0,0,.4); color-scheme:dark}
 *{box-sizing:border-box}
@@ -189,6 +189,7 @@ tfoot td{font-weight:800;border-top:2px solid var(--fg);background:var(--surface
 .sheet th.mo{text-align:right}
 .sheet td.cell{text-align:right}
 .sheet td.cell .p{display:block;color:var(--fg-3);font-size:11px}
+th.rp{color:var(--rp)!important}th.ra{color:var(--ra)!important}
 .sheet td.cell .j{display:block;color:var(--proj);font-size:11px;font-weight:600}
 .sheet td.cell.cur{background:var(--red-soft)}
 .sheet .stick{position:sticky;left:0;background:var(--surface);z-index:1;box-shadow:1px 0 0 var(--line)}
@@ -401,7 +402,7 @@ img.op-el{object-fit:contain;object-position:left center}
       <div class="card-h">
         <div><h2 id="mtitle">Monthly recognition · Planned, Projection &amp; Actual</h2><div class="sub">USD, converted at the sheet's rates. The current month is still in progress.</div></div>
         <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-          <div class="legend"><span><i style="background:var(--planned)"></i>Planned</span><span id="lg-proj" hidden><i style="background:var(--proj)"></i>Projection</span><span><i style="background:var(--actual)"></i>Actual recognized</span></div>
+          <div class="legend"><span><i style="background:var(--rp)"></i>Planned</span><span id="lg-proj" hidden><i style="background:var(--rj)"></i>Projection</span><span><i style="background:var(--ra)"></i>Actual recognized</span></div>
           <div class="seg small" id="mmode"><button aria-pressed="true" data-m="monthly">Monthly</button><button aria-pressed="false" data-m="cum">Cumulative</button></div>
         </div>
       </div>
@@ -410,7 +411,7 @@ img.op-el{object-fit:contain;object-position:left center}
     <div class="grid-3-1">
       <div class="card">
         <div class="card-h"><div><h2>Top projects in the selected period</h2><div class="sub">Ranked by planned recognition, USD</div></div>
-        <div class="legend"><span><i style="background:var(--planned)"></i>Planned</span><span id="lg-proj-top" hidden><i style="background:var(--proj)"></i>Projection</span><span><i style="background:var(--actual)"></i>Actual</span></div></div>
+        <div class="legend"><span><i style="background:var(--rp)"></i>Planned</span><span id="lg-proj-top" hidden><i style="background:var(--rj)"></i>Projection</span><span><i style="background:var(--ra)"></i>Actual</span></div></div>
         <div class="chart-box tall"><canvas id="c-top" role="img" aria-label="Top projects"></canvas></div>
       </div>
       <div class="card">
@@ -707,11 +708,11 @@ function renderOverview(ents,bs){
   const net=ents.reduce((s,e)=>s+(e.net_usd||0),0),rec=ents.reduce((s,e)=>s+(e.rec_usd||0),0);
   const pl=periodLabel();const hist=bs.every(b=>b.hist);
   $("#kpis").innerHTML=`
-   <div class="kpi hero"><span class="k">Recognized · ${esc(pl)}</span><span class="v num">${fmtUSD(t.a)}</span><span class="d">${hist?"Annual recognition from the sheet":achChip(t.ach)}</span></div>
-   <div class="kpi"><span class="k">Planned · ${esc(pl)}</span><span class="v num">${hist?"—":fmtUSD(t.p)}</span><span class="d">${hist?"No monthly plan for this year":`${fmtUSD(t.pToDate)} due to date`}</span></div>
+   <div class="kpi hero"><span class="k">Recognized · ${esc(pl)}</span><span class="v num style="color:var(--ra)">${fmtUSD(t.a)}</span><span class="d">${hist?"Annual recognition from the sheet":achChip(t.ach)}</span></div>
+   <div class="kpi"><span class="k">Planned · ${esc(pl)}</span><span class="v num style="color:var(--rp)">${hist?"—":fmtUSD(t.p)}</span><span class="d">${hist?"No monthly plan for this year":`${fmtUSD(t.pToDate)} due to date`}</span></div>
    <div class="kpi"><span class="k">Variance to date</span><span class="v num" style="color:${t.aToDate-t.pToDate>=0?"var(--good)":"var(--bad)"}">${hist?"—":(t.aToDate-t.pToDate>=0?"+":"")+fmtUSD(t.aToDate-t.pToDate)}</span><span class="d">Actual minus plan for closed + current months</span></div>
    <div class="kpi"><span class="k">Still to recognize</span><span class="v num">${hist?"—":fmtUSD(t.pFuture)}</span><span class="d">Planned in upcoming months of the selection</span></div>
-   ${t.j!=null?`<div class="kpi"><span class="k">Projection · ${esc(t.jk.map(k=>MON[+k.slice(5)-1]+(S.year==="all"?" "+k.slice(2,4):"")).join(", "))}</span><span class="v num" style="color:var(--proj)">${fmtUSD(t.j)}</span><span class="d">vs ${fmtUSD(t.jP)} planned (${t.j-t.jP>=0?"+":""}${fmtUSD(t.j-t.jP)}) · ${fmtUSD(t.jA)} actual so far</span></div>`:""}`;
+   ${t.j!=null?`<div class="kpi"><span class="k">Projection · ${esc(t.jk.map(k=>MON[+k.slice(5)-1]+(S.year==="all"?" "+k.slice(2,4):"")).join(", "))}</span><span class="v num" style="color:var(--rj)">${fmtUSD(t.j)}</span><span class="d">vs ${fmtUSD(t.jP)} planned (${t.j-t.jP>=0?"+":""}${fmtUSD(t.j-t.jP)}) · ${fmtUSD(t.jA)} actual so far</span></div>`:""}`;
   const pr=net?rec/net:0;
   $("#strip").innerHTML=`<div class="it"><span>Projects</span><b class="num">${ents.length}</b></div>
     <div class="it"><span>Contract value</span><b class="num">${fmtUSD(net)}</b></div>
@@ -725,14 +726,14 @@ function renderOverview(ents,bs){
   if(S.mmode==="cum"){
     let cp=0,ca=0;const CP=P.map(v=>cp+=v||0),CA=Afut.map((v,i)=>bs[i].key>CUR&&!bs[i].hist?null:(ca+=v||0));
     draw("c-monthly",{type:"line",data:{labels,datasets:[
-      {label:"Planned (cumulative)",data:CP,borderColor:css("--planned"),backgroundColor:"transparent",borderWidth:2,borderDash:[6,4],pointRadius:0,tension:.25},
-      {label:"Actual (cumulative)",data:CA,borderColor:css("--actual"),backgroundColor:css("--actual")+"22",fill:true,borderWidth:2.5,pointRadius:0,pointHoverRadius:5,tension:.25},
-      ...(hasJ?[(()=>{const last=J.reduce((m,v,i)=>v!=null?i:m,-1);let cj=0;return {label:"Projected (cumulative)",data:J.map((v,i)=>i>last?null:(cj+=v!=null?v:(Afut[i]||0))),borderColor:css("--proj"),backgroundColor:"transparent",borderWidth:2.5,borderDash:[2,3],pointRadius:0,pointHoverRadius:5,tension:.25}})()]:[])]},options:baseOpts(false)});
-  } else draw("c-monthly",{type:"bar",data:{labels,datasets:[bars("Planned",P,css("--planned")),...(hasJ?[bars("Projection",J,css("--proj"))]:[]),bars("Actual",Afut,css("--actual"))]},options:baseOpts(false)});
+      {label:"Planned (cumulative)",data:CP,borderColor:css("--rp"),backgroundColor:"transparent",borderWidth:2,borderDash:[6,4],pointRadius:0,tension:.25},
+      {label:"Actual (cumulative)",data:CA,borderColor:css("--ra"),backgroundColor:css("--ra")+"22",fill:true,borderWidth:2.5,pointRadius:0,pointHoverRadius:5,tension:.25},
+      ...(hasJ?[(()=>{const last=J.reduce((m,v,i)=>v!=null?i:m,-1);let cj=0;return {label:"Projected (cumulative)",data:J.map((v,i)=>i>last?null:(cj+=v!=null?v:(Afut[i]||0))),borderColor:css("--rj"),backgroundColor:"transparent",borderWidth:2.5,borderDash:[2,3],pointRadius:0,pointHoverRadius:5,tension:.25}})()]:[])]},options:baseOpts(false)});
+  } else draw("c-monthly",{type:"bar",data:{labels,datasets:[bars("Planned",P,css("--rp")),...(hasJ?[bars("Projection",J,css("--rj"))]:[]),bars("Actual",Afut,css("--ra"))]},options:baseOpts(false)});
   // top projects
   const ranked=ents.map(e=>{let p=0,a=0,j=0,hj=false;bs.forEach(b=>{const v=val(e,b);p+=v.p||0;a+=v.a;if(v.j!=null){j+=v.j;hj=true}});return {e,p,a,j:hj?j:null}}).filter(x=>x.p||x.a||x.j).sort((x,y)=>(y.p||y.a)-(x.p||x.a)).slice(0,10);
   const rJ=ranked.some(x=>x.j!=null);const lgt=$("#lg-proj-top");if(lgt)lgt.hidden=!rJ;
-  draw("c-top",{type:"bar",data:{labels:ranked.map(x=>x.e.name),datasets:[bars("Planned",ranked.map(x=>hist?null:x.p),css("--planned"),{maxBarThickness:14}),...(rJ?[bars("Projection",ranked.map(x=>x.j),css("--proj"),{maxBarThickness:14})]:[]),bars("Actual",ranked.map(x=>x.a),css("--actual"),{maxBarThickness:14})]},options:baseOpts(true)});
+  draw("c-top",{type:"bar",data:{labels:ranked.map(x=>x.e.name),datasets:[bars("Planned",ranked.map(x=>hist?null:x.p),css("--rp"),{maxBarThickness:14}),...(rJ?[bars("Projection",ranked.map(x=>x.j),css("--rj"),{maxBarThickness:14})]:[]),bars("Actual",ranked.map(x=>x.a),css("--ra"),{maxBarThickness:14})]},options:baseOpts(true)});
   // country
   const byC={};ents.forEach(e=>{const a=bs.reduce((s,b)=>s+val(e,b).a,0);byC[e.location]=(byC[e.location]||0)+a});
   const cs=Object.entries(byC).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
@@ -749,13 +750,13 @@ function renderProjects(ents,bs){
   const th=(k,l,cls="")=>`<th class="sortable ${cls}" data-k="${k}">${l} ${S.sort.k===k?`<span class="arr">${S.sort.d>0?"↑":"↓"}</span>`:""}</th>`;
   const hist=bs.every(b=>b.hist);
   const tot=R.reduce((s,r)=>({net:s.net+(r.e.net_usd||0),rec:s.rec+(r.e.rec_usd||0),p:s.p+r.p,a:s.a+r.a}),{net:0,rec:0,p:0,a:0});
-  $("#ptable").innerHTML=`<thead><tr>${th("name","Project")}${th("pm","Team")}<th>Status</th>${th("loc","Country")}<th>Currency</th>${th("net","Contract value","r")}${th("rec","Recognized to date","r")}${th("pct","Recognition")}${th("p","Planned · period","r")}${th("a","Actual · period","r")}${th("ach","vs plan")}</tr></thead>
+  $("#ptable").innerHTML=`<thead><tr>${th("name","Project")}${th("pm","Team")}<th>Status</th>${th("loc","Country")}<th>Currency</th>${th("net","Contract value","r")}${th("rec","Recognized to date","r")}${th("pct","Recognition")}${th("p","Planned · period","r rp")}${th("a","Actual · period","r ra")}${th("ach","vs plan")}</tr></thead>
   <tbody>${R.map(r=>`<tr class="click" data-key="${r.e.key}"><td class="pname">${nm(r.e.name)}</td><td>${teamCell(r.e.name)}</td><td>${statusSelect(r.e.name)}</td><td>${esc(r.e.location)}</td><td class="muted">${esc(r.e.currency)}</td>
    <td class="r num">${r.e.net_cc!=null?`<div>${fmtUSD(r.e.net_usd,false)}</div><div class="muted" style="font-size:11.5px">${fmtCC(r.e.net_cc,r.e.currency)}</div>`:"—"}</td>
    <td class="r num">${fmtUSD(r.e.rec_usd,false)}</td>
    <td>${r.e.pct!=null?`<div class="prog"><div class="t"><i class="${r.e.pct>=1?"full":""}" style="width:${Math.min(100,r.e.pct*100)}%"></i></div><b class="num">${pct(r.e.pct)}</b></div>`:"—"}</td>
-   <td class="r num">${hist?"—":fmtUSD(r.p,false)}</td><td class="r num">${fmtUSD(r.a,false)}</td><td>${r.p||r.a?achChip(r.ach):'<span class="muted">—</span>'}</td></tr>`).join("")}</tbody>
-  <tfoot><tr><td>Total (${R.length})</td><td></td><td></td><td></td><td></td><td class="r num">${fmtUSD(tot.net,false)}</td><td class="r num">${fmtUSD(tot.rec,false)}</td><td class="num">${pct(tot.net?tot.rec/tot.net:null)}</td><td class="r num">${hist?"—":fmtUSD(tot.p,false)}</td><td class="r num">${fmtUSD(tot.a,false)}</td><td></td></tr></tfoot>`;
+   <td class="r num" style="color:var(--rp)">${hist?"—":fmtUSD(r.p,false)}</td><td class="r num" style="color:var(--ra);font-weight:600">${fmtUSD(r.a,false)}</td><td>${r.p||r.a?achChip(r.ach):'<span class="muted">—</span>'}</td></tr>`).join("")}</tbody>
+  <tfoot><tr><td>Total (${R.length})</td><td></td><td></td><td></td><td></td><td class="r num">${fmtUSD(tot.net,false)}</td><td class="r num">${fmtUSD(tot.rec,false)}</td><td class="num">${pct(tot.net?tot.rec/tot.net:null)}</td><td class="r num" style="color:var(--rp)">${hist?"—":fmtUSD(tot.p,false)}</td><td class="r num" style="color:var(--ra)">${fmtUSD(tot.a,false)}</td><td></td></tr></tfoot>`;
 }
 function renderSheet(ents){
   let mk=allBuckets();if(S.year!=="all"&&!isHist(S.year))mk=mk.filter(k=>k.startsWith(S.year));
@@ -838,10 +839,10 @@ function openDrawer(key){
    <div class="kpis"><div class="kpi"><span class="k">Contract value</span><span class="v num" style="font-size:20px">${fmtUSD(e.net_usd)}</span><span class="d">${fmtCC(e.net_cc,e.currency)}</span></div>
    <div class="kpi"><span class="k">Recognized</span><span class="v num" style="font-size:20px">${fmtUSD(e.rec_usd)}</span><span class="d">${fmtCC(e.rec_cc,e.currency)}</span></div>
    <div class="kpi"><span class="k">Recognition</span><span class="v num" style="font-size:20px">${pct(e.pct)}</span><span class="d">of contract value</span></div></div>
-   <div class="card"><div class="card-h"><h2>Monthly plan vs actual (USD)</h2><div class="legend"><span><i style="background:var(--planned)"></i>Planned</span>${dJ?'<span><i style="background:var(--proj)"></i>Projection</span>':""}<span><i style="background:var(--actual)"></i>Actual</span></div></div><div class="chart-box"><canvas id="c-drawer"></canvas></div></div>
+   <div class="card"><div class="card-h"><h2>Monthly plan vs actual (USD)</h2><div class="legend"><span><i style="background:var(--rp)"></i>Planned</span>${dJ?'<span><i style="background:var(--rj)"></i>Projection</span>':""}<span><i style="background:var(--ra)"></i>Actual</span></div></div><div class="chart-box"><canvas id="c-drawer"></canvas></div></div>
    <div class="tbl-wrap"><table><thead><tr><th>Month</th><th class="r">Planned (${esc(e.currency)})</th><th class="r">Actual (${esc(e.currency)})</th><th class="r">Planned USD</th>${dJ?'<th class="r">Projection USD</th>':""}<th class="r">Actual USD</th></tr></thead>
-   <tbody>${rows.map(r=>`<tr><td>${MON[+r.k.slice(5)-1]} ${r.k.slice(0,4)}${r.k===CUR?' <span class="chip neu">current</span>':""}</td><td class="r num">${fmtN(r.pcc)}</td><td class="r num">${fmtN(r.acc)}</td><td class="r num">${fmtN(r.p)}</td>${dJ?`<td class="r num" style="color:var(--proj)">${r.j!=null?fmtN(r.j):"—"}</td>`:""}<td class="r num">${fmtN(r.a)}</td></tr>`).join("")||'<tr><td colspan="5" class="muted">No monthly data in the sheet for this project.</td></tr>'}</tbody></table></div></aside>`;
-  draw("c-drawer",{type:"bar",data:{labels:rows.map(r=>MON[+r.k.slice(5)-1]+" "+r.k.slice(2,4)),datasets:[bars("Planned",rows.map(r=>r.p),css("--planned")),...(dJ?[bars("Projection",rows.map(r=>r.j),css("--proj"))]:[]),bars("Actual",rows.map(r=>r.k>CUR&&!r.a?null:r.a),css("--actual"))]},options:baseOpts(false)});
+   <tbody>${rows.map(r=>`<tr><td>${MON[+r.k.slice(5)-1]} ${r.k.slice(0,4)}${r.k===CUR?' <span class="chip neu">current</span>':""}</td><td class="r num">${fmtN(r.pcc)}</td><td class="r num">${fmtN(r.acc)}</td><td class="r num">${fmtN(r.p)}</td>${dJ?`<td class="r num" style="color:var(--rj)">${r.j!=null?fmtN(r.j):"—"}</td>`:""}<td class="r num">${fmtN(r.a)}</td></tr>`).join("")||'<tr><td colspan="5" class="muted">No monthly data in the sheet for this project.</td></tr>'}</tbody></table></div></aside>`;
+  draw("c-drawer",{type:"bar",data:{labels:rows.map(r=>MON[+r.k.slice(5)-1]+" "+r.k.slice(2,4)),datasets:[bars("Planned",rows.map(r=>r.p),css("--rp")),...(dJ?[bars("Projection",rows.map(r=>r.j),css("--rj"))]:[]),bars("Actual",rows.map(r=>r.k>CUR&&!r.a?null:r.a),css("--ra"))]},options:baseOpts(false)});
   $(".drawer .x").focus();
 }
 function closeDrawer(){$("#drawerHost").innerHTML="";if(charts["c-drawer"]){charts["c-drawer"].destroy();delete charts["c-drawer"]}}
