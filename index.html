@@ -156,6 +156,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover td{background:var(--surface-2
 .prog .t i{display:block;height:100%;background:var(--fg);border-radius:999px}
 .prog .t i.full{background:var(--good)}
 .prog b{font-size:12px;width:38px;text-align:right}
+#ptable th{white-space:normal;line-height:1.3;padding:8px 8px;vertical-align:bottom}#ptable td{padding-left:8px;padding-right:8px}#ptable .prog{min-width:96px}
 select.pm{border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:5px 8px;font-size:12.5px;max-width:170px}
 select.pm.unset{color:var(--fg-3);border-style:dashed}
 tfoot td{font-weight:800;border-top:2px solid var(--fg);background:var(--surface-2)}
@@ -192,6 +193,7 @@ tfoot td{font-weight:800;border-top:2px solid var(--fg);background:var(--surface
 th.rp,th.rj,th.ra{color:#fff!important}th.rp{background:var(--rp)!important}th.rj{background:var(--rj)!important}th.ra{background:var(--ra)!important}th.rp .arr,th.rj .arr,th.ra .arr{color:#fff}
 td.c-rp{color:var(--rp);font-weight:600;background:color-mix(in srgb,var(--rp) 10%,transparent)}td.c-rj{color:var(--rj);font-weight:600;background:color-mix(in srgb,var(--rj) 10%,transparent)}td.c-ra{color:var(--ra);font-weight:700;background:color-mix(in srgb,var(--ra) 10%,transparent)}
 .sheet td.cell .j{display:block;color:var(--proj);font-size:11px;font-weight:600}
+#stable td.cell .a{display:block;color:var(--ra);font-weight:700}#stable td.cell .p{color:var(--rp);font-weight:600}#stable td.cell .j{color:var(--rj)}#stable td.cell.over,#stable td.cell.under{color:inherit;font-weight:inherit}#stable .ar{font-size:9px;margin-left:3px}#stable .over .ar{color:var(--ra)}#stable .under .ar{color:var(--bad)}#stable tfoot td.cell{font-weight:700}
 .sheet td.cell.cur{background:var(--red-soft)}
 .sheet .stick{position:sticky;left:0;background:var(--surface);z-index:1;box-shadow:1px 0 0 var(--line)}
 .sheet thead .stick{z-index:2}
@@ -373,6 +375,7 @@ img.op-el{object-fit:contain;object-position:left center}
     <span class="tabsep" aria-hidden="true"></span>
     <button class="tab" role="tab" data-for="rec" data-v="overview" aria-selected="true">Overview</button>
     <button class="tab" role="tab" data-for="rec" data-v="projects" aria-selected="false">Projects</button>
+    <button class="tab" role="tab" data-for="rec" data-v="sheet" aria-selected="false">Recognition Sheet</button>
     <button class="tab" role="tab" data-for="cf" data-v="cash" aria-selected="false" hidden>Overview</button>
     <button class="tab" role="tab" data-for="cf" data-v="cash-projects" aria-selected="false" hidden>Projects</button>
     <button class="tab" role="tab" data-for="cf" data-v="cash-sheet" aria-selected="false" hidden>Cash Flow Sheet</button>
@@ -431,7 +434,7 @@ img.op-el{object-fit:contain;object-position:left center}
 
   <div class="view" id="v-sheet" hidden>
     <div class="card-h" style="margin:0">
-      <div><h2 style="margin:0;font-size:18px">Recognition Sheet</h2><div class="sub muted">Live mirror of the “For Business Review” tab</div></div>
+      <div><h2 style="margin:0;font-size:18px">Recognition Sheet</h2><div class="sub muted">Live mirror of the “For Business Review” tab</div><div class="legend" style="margin-top:6px"><span><i style="background:var(--ra)"></i>Actual</span><span><i style="background:var(--rp)"></i>Planned</span><span><i style="background:var(--rj)"></i>Projection</span><span class="muted">▲ / ▼ actual above / below plan</span></div></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <div class="seg small" id="shShow"><button aria-pressed="true" data-s="both">Actual / Planned / Projection</button><button aria-pressed="false" data-s="a">Actual</button><button aria-pressed="false" data-s="p">Planned</button><button aria-pressed="false" data-s="j">Projection</button></div>
         <div class="seg small" id="shCur"><button aria-pressed="true" data-c="usd">USD</button><button aria-pressed="false" data-c="cc">Contract currency</button></div>
@@ -579,7 +582,7 @@ const relTime=d=>{const m=Math.round((Date.now()-d)/60000);if(m<1)return"just no
 const fmtDT=d=>d.toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
 
 /* ---------- state ---------- */
-const MODS={rec:{label:"Recognition",sub:"Revenue Recognition",views:["overview","projects"]},
+const MODS={rec:{label:"Recognition",sub:"Revenue Recognition",views:["overview","projects","sheet"]},
   cf:{label:"Cash Flow",sub:"Cash Flow",views:["cash","cash-projects","cash-sheet"]},
   bd:{label:"Budget",sub:"Budget & Cost Control",views:["budget","budget-projects","budget-lines"]},
   fd:{label:"Findings",sub:"Findings for review",views:["findings"]},
@@ -752,13 +755,13 @@ function renderProjects(ents,bs){
   const hist=bs.every(b=>b.hist);
   const tot=R.reduce((s,r)=>({net:s.net+(r.e.net_usd||0),rec:s.rec+(r.e.rec_usd||0),p:s.p+r.p,j:s.j+(r.j||0),a:s.a+r.a}),{net:0,rec:0,p:0,j:0,a:0});
   const hasJ=R.some(r=>r.j!=null);
-  $("#ptable").innerHTML=`<thead><tr>${th("name","Project")}${th("pm","Team")}<th>Status</th>${th("loc","Country")}<th>Currency</th>${th("net","Contract value","r")}${th("rec","Recognized to date","r")}${th("pct","Recognition")}${th("p","Planned · period","r rp")}${hasJ?th("j","Projection · period","r rj"):""}${th("a","Actual · period","r ra")}${th("ach","vs plan")}</tr></thead>
-  <tbody>${R.map(r=>`<tr class="click" data-key="${r.e.key}"><td class="pname">${nm(r.e.name)}</td><td>${teamCell(r.e.name)}</td><td>${statusSelect(r.e.name)}</td><td>${esc(r.e.location)}</td><td class="muted">${esc(r.e.currency)}</td>
+  $("#ptable").innerHTML=`<thead><tr>${th("name","Project")}${th("pm","Team")}<th>Status</th>${th("loc","Country")}${th("net","Contract value","r")}${th("rec","Recognized to date","r")}${th("pct","Recognition")}${th("p","Planned · period","r rp")}${hasJ?th("j","Projection · period","r rj"):""}${th("a","Actual · period","r ra")}${th("ach","vs plan")}</tr></thead>
+  <tbody>${R.map(r=>`<tr class="click" data-key="${r.e.key}"><td class="pname">${nm(r.e.name)}</td><td>${teamCell(r.e.name)}</td><td>${statusSelect(r.e.name)}</td><td>${esc(r.e.location)}</td>
    <td class="r num">${r.e.net_cc!=null?`<div>${fmtUSD(r.e.net_usd,false)}</div><div class="muted" style="font-size:11.5px">${fmtCC(r.e.net_cc,r.e.currency)}</div>`:"—"}</td>
    <td class="r num">${fmtUSD(r.e.rec_usd,false)}</td>
    <td>${r.e.pct!=null?`<div class="prog"><div class="t"><i class="${r.e.pct>=1?"full":""}" style="width:${Math.min(100,r.e.pct*100)}%"></i></div><b class="num">${pct(r.e.pct)}</b></div>`:"—"}</td>
    <td class="r num c-rp">${hist?"—":fmtUSD(r.p,false)}</td>${hasJ?`<td class="r num c-rj">${r.j!=null?fmtUSD(r.j,false):"—"}</td>`:""}<td class="r num c-ra">${fmtUSD(r.a,false)}</td><td>${r.p||r.a?achChip(r.ach):'<span class="muted">—</span>'}</td></tr>`).join("")}</tbody>
-  <tfoot><tr><td>Total (${R.length})</td><td></td><td></td><td></td><td></td><td class="r num">${fmtUSD(tot.net,false)}</td><td class="r num">${fmtUSD(tot.rec,false)}</td><td class="num">${pct(tot.net?tot.rec/tot.net:null)}</td><td class="r num c-rp">${hist?"—":fmtUSD(tot.p,false)}</td>${hasJ?`<td class="r num c-rj">${fmtUSD(tot.j,false)}</td>`:""}<td class="r num c-ra">${fmtUSD(tot.a,false)}</td><td></td></tr></tfoot>`;
+  <tfoot><tr><td>Total (${R.length})</td><td></td><td></td><td></td><td class="r num">${fmtUSD(tot.net,false)}</td><td class="r num">${fmtUSD(tot.rec,false)}</td><td class="num">${pct(tot.net?tot.rec/tot.net:null)}</td><td class="r num c-rp">${hist?"—":fmtUSD(tot.p,false)}</td>${hasJ?`<td class="r num c-rj">${fmtUSD(tot.j,false)}</td>`:""}<td class="r num c-ra">${fmtUSD(tot.a,false)}</td><td></td></tr></tfoot>`;
 }
 function renderSheet(ents){
   let mk=allBuckets();if(S.year!=="all"&&!isHist(S.year))mk=mk.filter(k=>k.startsWith(S.year));
@@ -768,12 +771,13 @@ function renderSheet(ents){
   const cell=(m,cur)=>{if(!m)return `<td class="cell ${cur?"cur":""} muted">·</td>`;
     const a=usd?m.ausd:m.acc,p=usd?m.pusd:m.pcc;const closed=true;
     const cls=(show!=="p"&&p&&closed&&m.ausd!==undefined)?(a>p+0.5?"over":a<p-0.5?"under":""):"";
-    const fa=a?fmtN(a):"–",fp=p?fmtN(p):"–";
-    const fj=m.jusd!==undefined&&m.jusd?`<span class="j" title="Projection (USD)">proj ${usd?"":"$"}${fmtN(m.jusd)}</span>`:"";
+    const ar=cls==="over"?'<span class="ar">▲</span>':cls==="under"?'<span class="ar">▼</span>':"";
+    const fa=`<span class="a" title="Actual">${a?fmtN(a):"–"}${ar}</span>`,fp=`<span class="p" title="Planned">${p?fmtN(p):"–"}</span>`;
+    const fj=m.jusd!==undefined&&m.jusd?`<span class="j" title="Projection (USD)">${usd?"":"$"}${fmtN(m.jusd)}</span>`:"";
     if(show==="a")return `<td class="cell num ${cur?"cur":""} ${cls}">${fa}</td>`;
     if(show==="p")return `<td class="cell num ${cur?"cur":""}">${fp}${fj}</td>`;
-    if(show==="j")return `<td class="cell num ${cur?"cur":""}">${m.jusd!==undefined?(m.jusd?fmtN(m.jusd):"–"):'<span class="muted">·</span>'}</td>`;
-    return `<td class="cell num ${cur?"cur":""} ${cls}">${fa}<span class="p">${fp}</span>${fj}</td>`};
+    if(show==="j")return `<td class="cell num ${cur?"cur":""}">${m.jusd!==undefined?`<span class="j">${m.jusd?fmtN(m.jusd):"–"}</span>`:'<span class="muted">·</span>'}</td>`;
+    return `<td class="cell num ${cur?"cur":""} ${cls}">${fa}${fp}${fj}</td>`};
   const isClosed=k=>k<=CUR;
   const histCols=[...HISTY].sort();
   $("#stable").innerHTML=`<thead><tr><th class="stick">Project</th><th>Team</th><th>Country</th><th>Cur.</th>${histCols.map(y=>`<th class="mo">${y}</th>`).join("")}${mk.map(k=>`<th class="mo">${MON[+k.slice(5)-1]}-${k.slice(2,4)}</th>`).join("")}</tr></thead>
@@ -782,8 +786,8 @@ function renderSheet(ents){
    ${mk.map(k=>{const m=r.months[k];const c=cell(m,k===CUR);return isClosed(k)?c:c.replace(/ (over|under)/,"")}).join("")}</tr>`).join("")}</tbody>
   ${usd?`<tfoot><tr><td class="stick">Total USD</td><td></td><td></td><td></td>${histCols.map(y=>`<td class="cell num">${fmtN(rows.reduce((s,{r})=>s+(r.history?.[y]?.usd||0),0))}</td>`).join("")}
    ${mk.map(k=>{const a=rows.reduce((s,{r})=>s+(r.months[k]?.ausd||0),0),p=rows.reduce((s,{r})=>s+(r.months[k]?.pusd||0),0);
-     const hj=rows.some(({r})=>r.months[k]?.jusd!==undefined),j=rows.reduce((s,{r})=>s+(r.months[k]?.jusd||0),0),fj=hj?`<span class="j">proj ${fmtN(j)}</span>`:"";
-     return show==="a"?`<td class="cell num">${fmtN(a)}</td>`:show==="p"?`<td class="cell num">${fmtN(p)}${fj}</td>`:show==="j"?`<td class="cell num">${hj?fmtN(j):"·"}</td>`:`<td class="cell num">${fmtN(a)}<span class="p">${fmtN(p)}</span>${fj}</td>`}).join("")}</tr></tfoot>`:""}`;
+     const hj=rows.some(({r})=>r.months[k]?.jusd!==undefined),j=rows.reduce((s,{r})=>s+(r.months[k]?.jusd||0),0),fj=hj?`<span class="j">${fmtN(j)}</span>`:"";
+     const fa=`<span class="a">${fmtN(a)}</span>`,fp=`<span class="p">${fmtN(p)}</span>`;return show==="a"?`<td class="cell num">${fa}</td>`:show==="p"?`<td class="cell num">${fp}${fj}</td>`:show==="j"?`<td class="cell num">${hj?`<span class="j">${fmtN(j)}</span>`:"·"}</td>`:`<td class="cell num">${fa}${fp}${fj}</td>`}).join("")}</tr></tfoot>`:""}`;
 }
 
 /* ---------- slicers ---------- */
